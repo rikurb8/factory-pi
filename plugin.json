@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rikurb8.factory",
+	"version": "0.1.0",
+	"title": "Factory",
+	"description": "Shows the runs that Factory recorded on a machine: each step, what went in and what came out, and your notes.",
+	"icon": "history"
+}

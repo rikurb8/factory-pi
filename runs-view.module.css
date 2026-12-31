@@ -1,0 +1,292 @@
+/*
+ * The runs view: a head (the folder, Refresh), then the runs at one side and the chosen run beside them: its record
+ * and its notes. It follows its own width (a query container): wide, three columns (runs, record, notes); narrower,
+ * the notes above the record; narrow, one column, the runs alone until one is chosen. Elanor's tokens only.
+ */
+
+.screen {
+	container: factory-runs / inline-size;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+/* The folder: a path, in the code typeface, cut at its end when it is too long. */
+.folder {
+	overflow: hidden;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-code-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.note {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The runs, and the chosen run beside them: each scrolls by itself where the view has a height to fill. */
+.split {
+	display: grid;
+	flex: 1;
+	grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-block-size: 0;
+}
+
+.runs,
+.run {
+	overflow-y: auto;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.runs,
+.rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+/* A row that chooses: a run, a step, a file. */
+.row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.row:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.row[aria-current="true"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.rowTitle {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.name {
+	overflow: hidden;
+	min-inline-size: 0;
+	font: var(--semantic-typography-ui-primary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mark,
+.ending,
+.rowFacts {
+	color: var(--semantic-color-text-secondary);
+}
+
+.mark,
+.ending {
+	flex: none;
+}
+
+.rowFacts {
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+/* The way back to the runs: only where the runs are out of view (the narrow form below). */
+.back {
+	display: none;
+	align-self: start;
+}
+
+/* The chosen run: its record, and its notes beside it. */
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
+	align-items: start;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.record,
+.notes,
+.step,
+.file {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+/* The notes stay in view while the record beside them scrolls. */
+.notes {
+	position: sticky;
+	inset-block-start: 0;
+}
+
+.crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.crumb {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-primary);
+	overflow-wrap: anywhere;
+}
+
+button.crumb {
+	cursor: pointer;
+	text-decoration: underline;
+}
+
+.crumb[aria-current="page"] {
+	color: var(--semantic-color-text-primary);
+}
+
+.crumb + .crumb::before {
+	content: "/";
+	padding-inline-end: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.facts {
+	color: var(--semantic-color-text-secondary);
+}
+
+.replay,
+.save,
+.refused {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* Names and their values: a step's facts, its flags. */
+.pairs {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	margin: 0;
+}
+
+.pair {
+	display: grid;
+	grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr);
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.pair dt {
+	color: var(--semantic-color-text-secondary);
+}
+
+.pair dd {
+	margin: 0;
+	font: var(--semantic-typography-code-secondary);
+	overflow-wrap: anywhere;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* A file's text as it is: the code typeface, its lines wrapped (a log's and a conversation's are long). */
+.code {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	font: var(--semantic-typography-code-secondary);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	tab-size: 2;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* Rendered Markdown. The padding keeps a long list's numbers inside the column, which clips what leaves it. */
+.markdown {
+	max-inline-size: var(--semantic-dimension-size-max-width-text);
+	min-inline-size: 0;
+	padding-inline-start: var(--semantic-dimension-space-padding-small);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* The notes' field: tall beside the record, lower where it shares the column with it. */
+.field {
+	inline-size: 100%;
+	block-size: 20rem;
+	min-block-size: 6rem;
+	resize: vertical;
+}
+
+/* Narrower: the notes above the record, each as wide as the run's column. */
+@container factory-runs (width < 64rem) {
+	.columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.notes {
+		position: static;
+		order: -1;
+	}
+
+	.field {
+		block-size: 9rem;
+	}
+}
+
+/*
+ * Narrow: one column. The runs alone until one is chosen, then the run alone with the way back: its record first,
+ * its notes after it.
+ */
+@container factory-runs (width < 40rem) {
+	.split {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.notes {
+		order: 0;
+	}
+
+	.screen[data-factory-chosen="yes"] .runs {
+		display: none;
+	}
+
+	.screen[data-factory-chosen="no"] .run {
+		display: none;
+	}
+
+	.back {
+		display: inline-flex;
+	}
+}
