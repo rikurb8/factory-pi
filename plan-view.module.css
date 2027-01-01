@@ -1,0 +1,72 @@
+/*
+ * The plan's view: a column of the title, the text, which takes what is left of the height and scrolls in it, and the
+ * issue. Elanor's tokens only.
+ */
+
+.screen {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	min-inline-size: 0;
+	padding-block: var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.note {
+	color: var(--semantic-color-text-secondary);
+}
+
+/*
+ * The text: framed as the title's field is. Its editor is laid over the frame's whole inside, so that a click anywhere
+ * in it starts to write.
+ */
+.text {
+	position: relative;
+	flex: 1;
+	min-block-size: 12rem;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.text:focus-within {
+	border-color: var(--semantic-color-border-information);
+}
+
+.editor {
+	position: absolute;
+	inset: var(--semantic-dimension-space-padding-small);
+	block-size: auto;
+}
+
+.issue {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.refused {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.link {
+	color: var(--semantic-color-text-link);
+}
+
+.create {
+	align-self: flex-start;
+}
+
+/* On a phone the view has no space of its own at its sides. */
+@media (width < 48rem) {
+	.screen {
+		padding-inline: var(--semantic-dimension-space-padding-small);
+	}
+}

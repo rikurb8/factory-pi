@@ -1,8 +1,9 @@
 // The runs kind on the server: where a runs thing's folder is (a value per thing that the base stores and retires
 // with it), and the files read on its machine at each call. A call names another thing, the machine, so it checks the
-// caller there first (`placeReachNow`: Use or Read for a person, Work for an agent), then reaches the machine, and
+// caller there first (`machine.ts`: Use or Read for a person, Work for an agent), then reaches the machine, and
 // passes every path through `reachablePath` before it reads or writes it. Names are checked before a path is built
-// from them (`records.ts`): a record can hold secrets, and nothing outside a run is read by name.
+// from them (`records.ts`): a record can hold secrets, and nothing outside a run is read by name. The plan kind's
+// server part is `plan-server.ts`.
 import {
 	appendedPath,
 	type Context,
@@ -17,10 +18,12 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { type FileError, OneThing, type Result, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
-import { MachineConnections, type MachineHost, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
-import { type PlaceReach, placeReachNow, reachablePath } from "@earendil-works/pi-roam/v1/server/files";
+import { MachineConnections, type MachineHost } from "@earendil-works/pi-roam/v1/server/environments";
+import { type PlaceReach, reachablePath } from "@earendil-works/pi-roam/v1/server/files";
 import { type FileText, type RunRow, RunsKind, type StepFile, type StepRow } from "./contract.ts";
+import { reachFor } from "./machine.ts";
 import { messages } from "./messages.ts";
+import { servePlans } from "./plan-server.ts";
 import { factoryPlugin } from "./plugin.ts";
 import {
 	cutText,
@@ -51,6 +54,7 @@ const Where = factoryPlugin.thingValue(RunsKind, "where", {
 });
 
 export default defineFacet((host) => {
+	servePlans(host);
 	thingServer(host, RunsKind, {
 		values: [Where],
 		implement: ({ thing, workspace, caller, self }) => {
@@ -64,16 +68,7 @@ export default defineFacet((host) => {
 			const open = async (ctx: Ctx<PiRoamPrincipal>): Promise<Opened> => {
 				const { machine, folder } = where.value.value;
 				if (machine === "") throw noMachine();
-				const reach = await placeReachNow(things, { workspace, machine }, caller, ctx);
-				if (reach.kind === "none") throw forbidden(reach.denial.text, { message: reach.denial.message });
-				let at: MachineHost | undefined;
-				try {
-					at = await reachMachine(things, keep.value, workspace, machine, ctx);
-				} catch (error) {
-					ctx.abortSignal?.throwIfAborted();
-					throw unreachable(machine, String(error));
-				}
-				if (at === undefined) throw unreachable(machine, "no machine");
+				const { at, reach } = await reachFor(things, keep.value, { workspace, machine }, caller, ctx);
 				return {
 					at,
 					reach,
@@ -376,11 +371,4 @@ function badFile(file: string) {
 /** The refusal when there is no machine to read on. */
 function noMachine() {
 	return forbidden("factory: no machine for the runs", { message: messages.message("noMachine") });
-}
-
-/** The refusal of a machine that can't be reached (`why`: how its connect failed). */
-function unreachable(machine: MachineId, why: string) {
-	return invalid("args", `factory: machine ${machine} can't be reached: ${why}`, {
-		message: messages.message("unreachable"),
-	});
 }
