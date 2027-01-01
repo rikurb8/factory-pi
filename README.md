@@ -42,8 +42,9 @@ Two ticks: **Read** (a Viewer has it) lists and reads. **Write notes** (a Partic
   inside the place's folders, as in Files, and Factory's folder is in your home. Saving notes always needs Use.
 - **A record can hold secrets** that were in the source, in a task or in what a command printed. Everyone who can
   read the thing and use the machine at its place can read them here. Think before you share the thing or its place.
-- **It only reads, except for notes.** Save writes `notes.md` of a run and nothing else. It writes what you have in the
-  editor: if you changed the file elsewhere in the meantime, that change is lost.
+- **It only reads, except for notes.** Save writes `notes.md` of a run and nothing else. If the
+  file changed since you opened it, Save writes nothing and says so. You can then load the file, which drops what you
+  typed. Two saves in the same moment are not kept apart.
 - **Notes that you didn't save are lost** when you choose another run or leave the page. The page says "Not saved yet".
 - **No calls and no replays yet.** There is no button and no agent tool that calls a module or replays a step. The one
   agent tool makes the thing. An agent that works on the machine reads the files itself.

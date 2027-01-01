@@ -127,10 +127,11 @@ async function opened(
 						const written = step === undefined && file === "notes.md" ? world.written[run] : undefined;
 						return written === undefined ? text : { text: written, cut: false, size: written.length };
 					},
-					writeNotes: async ({ run, text }) => {
+					writeNotes: async ({ run, was, text }) => {
 						if (world.refusing) throw forbidden("factory: needs Use", { message: messages.message("needsUse") });
+						if (was !== (world.written[run] ?? FILES[`${run}/notes.md`]?.text)) return { written: false };
 						world.written[run] = text;
-						return null;
+						return { written: true };
 					},
 				})),
 			],
@@ -343,7 +344,9 @@ describe("notes", () => {
 		});
 		await on.user.click(save);
 		await waitFor(() => assert.deepEqual(served.written, { settings: `${notesTemplate("settings")}Merged.` }));
-		assert.deepEqual(calls(on, "writeNotes"), [{ run: "settings", text: `${notesTemplate("settings")}Merged.` }]);
+		assert.deepEqual(calls(on, "writeNotes"), [
+			{ run: "settings", was: notesTemplate("settings"), text: `${notesTemplate("settings")}Merged.` },
+		]);
 		await waitFor(() =>
 			assert.equal(
 				document.querySelector<HTMLElement>('[data-factory-run="settings"]')?.dataset.factoryNotes,
@@ -371,6 +374,36 @@ describe("notes", () => {
 		await on.screen.findByRole("button", { name: "Save" });
 		on.behavior.setTicks(thing, ["read"]);
 		await waitFor(() => assert.ok(on.screen.queryByRole("button", { name: "Save" }) === null));
+	});
+
+	it("that changed since they were read are not written over: the page says so, and reads them when asked", async () => {
+		const served = world();
+		const on = await opened(served, { piece: "toggle" });
+		const field = (await shown("[data-factory-notes-text]")) as HTMLTextAreaElement;
+		await on.user.type(field, "More.");
+		served.written.toggle = "Written in a terminal.";
+		await on.user.click(await on.screen.findByRole("button", { name: "Save" }));
+		await shown("[data-factory-changed]");
+		assert.match(field.value, /More\.$/, "what was typed stays");
+		assert.equal(served.written.toggle, "Written in a terminal.");
+		assert.ok(gone("[data-factory-saved]"));
+		// Reading the file drops what was typed, and a save works again.
+		await on.user.click(await on.screen.findByRole("button", { name: "Load the file" }));
+		await waitFor(() =>
+			assert.equal(
+				document.querySelector<HTMLTextAreaElement>("[data-factory-notes-text]")?.value,
+				"Written in a terminal.",
+			),
+		);
+		assert.ok(gone("[data-factory-changed]"));
+		await on.user.type(await shown("[data-factory-notes-text]"), " Mine.");
+		await on.user.click(await on.screen.findByRole("button", { name: "Save" }));
+		await shown("[data-factory-saved]");
+		// The next save goes by what this one wrote.
+		await on.user.type(await shown("[data-factory-notes-text]"), " Again.");
+		await on.user.click(await on.screen.findByRole("button", { name: "Save" }));
+		await waitFor(() => assert.equal(served.written.toggle, "Written in a terminal. Mine. Again."));
+		assert.deepEqual(on.errors, []);
 	});
 
 	it("say why a save was refused, and keep what was typed", async () => {

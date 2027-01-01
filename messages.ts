@@ -34,6 +34,9 @@ export const messages = factoryPlugin.messages({
 		save: "Save",
 		saved: "Saved",
 		unsaved: "Not saved yet",
+		notesChanged:
+			"Not saved: notes.md changed since you opened it. Loading the file drops what you typed, so copy that first.",
+		loadFile: "Load the file",
 		notesTooLong: "These notes are too long to change here.",
 		steps: "Steps",
 		noSteps: "This run has no steps.",

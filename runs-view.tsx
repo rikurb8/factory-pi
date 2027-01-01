@@ -459,7 +459,9 @@ function Notes(props: {
 	readonly t: T;
 }) {
 	const { run, read, write, onSaved, t } = props;
-	const notes = useLoad(read, run, (ctx) => read.readFile({ run, file: "notes.md" }, ctx));
+	// Another round is another key: the editor goes, and a new one starts with what the file says then.
+	const [round, setRound] = useState(0);
+	const notes = useLoad(read, `${run}/${round}`, (ctx) => read.readFile({ run, file: "notes.md" }, ctx));
 	// Notes that are only a part of the file, or longer than a write takes, are never written back.
 	const whole = notes.value !== undefined && !notes.value.cut && notes.value.text.length <= NOTES_MAX;
 	return (
@@ -474,7 +476,14 @@ function Notes(props: {
 					<Refused error={notes.error} retry={notes.reload} t={t} />
 				)
 			) : write !== undefined && whole ? (
-				<NotesEditor onSaved={onSaved} run={run} t={t} text={notes.value.text} write={write} />
+				<NotesEditor
+					onReload={() => setRound((before) => before + 1)}
+					onSaved={onSaved}
+					run={run}
+					t={t}
+					text={notes.value.text}
+					write={write}
+				/>
 			) : (
 				<>
 					{write !== undefined ? <Text className={styles.note}>{t("notesTooLong")}</Text> : null}
@@ -487,24 +496,33 @@ function Notes(props: {
 	);
 }
 
-/** The notes' field and Save: what is typed stays until saved, and a refused save says why. */
+/**
+ * The notes' field and Save: what is typed stays until saved, and a refused save says why. A file that changed since it
+ * was read is not written over: `onReload` reads it again, in place of what was typed.
+ */
 function NotesEditor(props: {
 	readonly run: string;
 	readonly text: string;
 	readonly write: Writing;
+	readonly onReload: () => void;
 	readonly onSaved: () => void;
 	readonly t: T;
 }) {
-	const { run, text, write, onSaved, t } = props;
+	const { run, text, write, onReload, onSaved, t } = props;
 	const action = useAction(write);
 	const [draft, setDraft] = useState(text);
 	// What the file holds as far as this editor knows: what was read, then what was last saved.
 	const [stored, setStored] = useState(text);
 	const [saved, setSaved] = useState(false);
+	const [changed, setChanged] = useState(false);
 	const save = async () => {
 		const wanted = draft;
-		const result = await action.run((ctx) => write.writeNotes({ run, text: wanted }, ctx));
+		const result = await action.run((ctx) => write.writeNotes({ run, was: stored, text: wanted }, ctx));
 		if (result.kind !== "done") return;
+		if (!result.value.written) {
+			setChanged(true);
+			return;
+		}
 		setStored(wanted);
 		setSaved(true);
 		onSaved();
@@ -543,6 +561,14 @@ function NotesEditor(props: {
 					</Text>
 				) : null}
 			</div>
+			{changed ? (
+				<div className={styles.refused} data-factory-changed="">
+					<ErrorLine text={t("notesChanged")} />
+					<Button hierarchy="tertiary" onClick={onReload}>
+						{t("loadFile")}
+					</Button>
+				</div>
+			) : null}
 			<ErrorLine text={action.error} />
 		</>
 	);

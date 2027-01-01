@@ -143,7 +143,7 @@ export default defineFacet((host) => {
 					const keep = step !== undefined && file === "log" ? "end" : "start";
 					return fileText(opened.at, await opened.real(path), keep, ctx);
 				},
-				writeNotes: async ({ run, text }, ctx) => {
+				writeNotes: async ({ run, was, text }, ctx) => {
 					checkRun(run);
 					const opened = await open(ctx);
 					// As Files: a person with Read alone reads the place's folders and writes nothing.
@@ -154,15 +154,19 @@ export default defineFacet((host) => {
 					// The run must be there: no folder is made for a name.
 					const folder = await opened.real(below(opened.typed, run));
 					let notes: string;
+					let now = "";
 					try {
 						notes = await opened.real(below(folder, "notes.md"));
+						// Read as `readFile` reads it, so the same file is the same text.
+						now = (await fileText(opened.at, notes, "start", ctx)).text;
 					} catch (error) {
 						if (!isMissing(error)) throw error;
 						// A run without notes yet: written into the run's folder, which was checked.
 						notes = below(folder, "notes.md");
 					}
+					if (now !== was) return { written: false };
 					must(await opened.at.env.writeFile(notes, text, ctx));
-					return null;
+					return { written: true };
 				},
 			};
 		},

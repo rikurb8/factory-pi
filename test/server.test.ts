@@ -344,7 +344,7 @@ describe("names", () => {
 			for (const run of ["..", "../x", "files.git", ".files-x1", "a/b", "toggle/01-align"]) {
 				await refused(ref.step!({ run, step: "01-align" }, ctx), "invalid", "badRun");
 				await refused(ref.readFile!({ run, file: "notes.md" }, ctx), "invalid", "badRun");
-				await refused(ref.writeNotes!({ run, text: "x" }, ctx), "invalid", "badRun");
+				await refused(ref.writeNotes!({ run, was: "", text: "x" }, ctx), "invalid", "badRun");
 			}
 			for (const step of ["..", "out", "01-align/out", "01-"]) {
 				await refused(ref.step!({ run: "toggle", step }, ctx), "invalid", "badStep");
@@ -363,13 +363,36 @@ describe("notes", () => {
 	it("are written by a person with Write and Use on the machine", async () => {
 		const thing = await thingIn();
 		await holding(await inPi("Ann"), thing, async (ref, ctx) => {
-			assert.equal(await ref.writeNotes!({ run: "settings", text: "# settings\n\nMerged.\n" }, ctx), null);
+			const was = notesTemplate("settings");
+			assert.deepEqual(await ref.writeNotes!({ run: "settings", was, text: "# settings\n\nMerged.\n" }, ctx), {
+				written: true,
+			});
 			assert.equal(await readFile(join(runs, "settings/notes.md"), "utf8"), "# settings\n\nMerged.\n");
 			assert.equal((await ref.list!({}, ctx)).runs[0]?.notes, true);
 			// A run without a notes.md gets one; a run that isn't there gets none.
-			await ref.writeNotes!({ run: "broken", text: "Broken." }, ctx);
+			await ref.writeNotes!({ run: "broken", was: "", text: "Broken." }, ctx);
 			assert.equal(await readFile(join(runs, "broken/notes.md"), "utf8"), "Broken.");
-			await refused(ref.writeNotes!({ run: "nope", text: "x" }, ctx), "invalid", "notFound");
+			await refused(ref.writeNotes!({ run: "nope", was: "", text: "x" }, ctx), "invalid", "notFound");
+		});
+	});
+
+	it("are not written over a change made since they were read", async () => {
+		const thing = await thingIn();
+		const notes = join(runs, "settings/notes.md");
+		await holding(await inPi("Ann"), thing, async (ref, ctx) => {
+			const was = (await ref.readFile!({ run: "settings", file: "notes.md" }, ctx)).text;
+			await writeFile(notes, "Written in a terminal.\n");
+			assert.deepEqual(await ref.writeNotes!({ run: "settings", was, text: "Mine." }, ctx), { written: false });
+			assert.equal(await readFile(notes, "utf8"), "Written in a terminal.\n");
+			// Read again, they can be written.
+			const now = (await ref.readFile!({ run: "settings", file: "notes.md" }, ctx)).text;
+			assert.deepEqual(await ref.writeNotes!({ run: "settings", was: now, text: "Both." }, ctx), { written: true });
+			assert.equal(await readFile(notes, "utf8"), "Both.");
+			// Gone since they were read is a change too.
+			await rm(notes);
+			assert.deepEqual(await ref.writeNotes!({ run: "settings", was: "Both.", text: "Mine." }, ctx), {
+				written: false,
+			});
 		});
 	});
 
@@ -384,7 +407,7 @@ describe("notes", () => {
 	it("are refused to a Participant: Write on the runs, but only Read on the machine", async () => {
 		const thing = await thingIn();
 		await holding(await inPi("Pat", "participant"), thing, async (ref, ctx) => {
-			await refused(ref.writeNotes!({ run: "settings", text: "Mine." }, ctx), "forbidden", "needsUse");
+			await refused(ref.writeNotes!({ run: "settings", was: "", text: "Mine." }, ctx), "forbidden", "needsUse");
 		});
 		assert.equal(await readFile(join(runs, "settings/notes.md"), "utf8"), notesTemplate("settings"));
 	});
@@ -404,7 +427,7 @@ describe("the machine", () => {
 			await refused(ref.list!({}, ctx), "forbidden", "notHere");
 			await refused(ref.step!({ run: "toggle", step: "01-align" }, ctx), "forbidden", "notHere");
 			await refused(ref.readFile!({ run: "toggle", file: "notes.md" }, ctx), "forbidden", "notHere");
-			await refused(ref.writeNotes!({ run: "toggle", text: "x" }, ctx), "forbidden", "notHere");
+			await refused(ref.writeNotes!({ run: "toggle", was: "", text: "x" }, ctx), "forbidden", "notHere");
 		});
 	});
 

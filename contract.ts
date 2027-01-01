@@ -103,8 +103,14 @@ export const RunsKind = factoryPlugin.thing("runs", {
 		 * Named `readFile`, not `read`: a name is a member or a tick, never both.
 		 */
 		readFile: method(obj({ run: Name, step: opt(Name), file: FileName }), FileText),
-		/** Writes notes.md of run `run`. Needs Use on the machine. */
-		writeNotes: method(obj({ run: Name, text: str({ max: NOTES_MAX }) })),
+		/**
+		 * Writes notes.md of run `run`, if it still says `was`, the text the writer read (empty: there was no file). Else
+		 * it writes nothing and answers `written: false`. Needs Use on the machine.
+		 */
+		writeNotes: method(
+			obj({ run: Name, was: str({ max: NOTES_MAX }), text: str({ max: NOTES_MAX }) }),
+			obj({ written: bool() }),
+		),
 	},
 	ticks: {
 		read: {
