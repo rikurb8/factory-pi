@@ -135,7 +135,8 @@ async function opened(
 					},
 				})),
 			],
-			builtIns: ["things", "transcript", "mentions", "preferences"],
+			// `coding`: the plugin adds an item to its menus.
+			builtIns: ["things", "transcript", "mentions", "preferences", "coding"],
 			facets: [{ name: "rikurb8.factory", facet: runsWeb }],
 			address: `/w/${pi}/t/${thing}${piece === "" ? "" : `/-/${piece}`}?view=${RunsView}`,
 		},

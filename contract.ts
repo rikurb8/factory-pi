@@ -1,13 +1,16 @@
 // The runs kind (`rikurb8.factory.runs`): the folder of one machine where Factory keeps its recorded runs. Read lists
 // the runs and reads their files; Write also writes a run's notes. An Editor of a place may make one there. The files
-// are read at each call (methods, no live state): Factory writes them, and nothing tells Pi when. Data only: every
-// facet imports it.
+// are read at each call (methods, no live state): Factory writes them, and nothing tells Pi when.
+// The plan kind (`rikurb8.factory.plan`): the draft of one GitHub issue, a title and a Markdown text that the people
+// and the agents of a session write together, and what became of it. Creating the issue is a person's tick.
+// Data only: every facet imports it.
 import {
 	arr,
 	bool,
 	editor,
 	type IdOf,
 	int,
+	lit,
 	map,
 	method,
 	nullable,
@@ -16,11 +19,14 @@ import {
 	participant,
 	type Static,
 	str,
+	TextReplacement,
 	TypedPath,
+	union,
 	viewer,
 } from "@earendil-works/pi-roam/v1";
 import { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { messages } from "./messages.ts";
+import { PLAN_TEXT_MAX, PLAN_TITLE_MAX } from "./plan-draft.ts";
 import { factoryPlugin } from "./plugin.ts";
 import { NAME_MAX, NOTES_MAX } from "./records.ts";
 
@@ -131,3 +137,93 @@ export const RunsKind = factoryPlugin.thing("runs", {
 /** A runs thing's id. */
 export type RunsId = IdOf<typeof RunsKind>;
 export const RunsId = str<RunsId>();
+
+/** The plan's one view (`rikurb8.factory.plan`). */
+export const PlanView = factoryPlugin.view("plan");
+
+/** The plan's shared text: its members `text`, `textOpen`, `textEdit`, `textSelect`, `textCursors`. */
+export const PlanText = factoryPlugin.text("text");
+
+/** An issue's title, one line. */
+const Title = str({ max: PLAN_TITLE_MAX });
+
+/** An issue's text in a call: Markdown. */
+const IssueText = str({ max: PLAN_TEXT_MAX });
+
+/**
+ * What became of the draft. `creating`: a call to GitHub is out. `unknown`: one went out and nobody knows if it made an
+ * issue in `repository`. `created`: the issue, for good.
+ */
+export const PlanIssue = union([
+	obj({ kind: lit("none") }),
+	obj({ kind: lit("creating") }),
+	obj({ kind: lit("unknown"), repository: str() }),
+	obj({ kind: lit("created"), repository: str(), number: int(), url: str() }),
+]);
+export type PlanIssue = Static<typeof PlanIssue>;
+
+/** The repository an issue of the plan would go to (`<owner>/<name>`), and whether everyone can read it. */
+export const PlanRepository = obj({ repository: str(), isPublic: bool() });
+export type PlanRepository = Static<typeof PlanRepository>;
+
+/**
+ * A plan: the draft of one issue and what became of it. Read follows both; Write edits the draft; Create issue, which
+ * only people can have, looks at the project's repository and creates the issue there. Both of these need Use on the
+ * project's machine.
+ */
+export const PlanKind = factoryPlugin.thing("plan", {
+	version: 1,
+	make: { atLeast: editor, for: "people" },
+	state: {
+		title: str(),
+		issue: PlanIssue,
+		...PlanText.state,
+	},
+	methods: {
+		...PlanText.methods,
+		/** The draft now, whole. */
+		readDraft: method(obj({}), obj({ title: str(), text: str() })),
+		/** Sets the title: its line breaks and runs of spaces become one space. */
+		setTitle: method(obj({ title: Title })),
+		/** Writes a whole new text, applied as the one stretch that differs, merged with whoever types. */
+		writeText: method(obj({ text: IssueText })),
+		/** Replaces exact text in the text now, each `old` occurring exactly once, merged with whoever types. */
+		edit: method(obj({ edits: arr(TextReplacement, { min: 1, max: 100 }) })),
+		/** The repository of the project's `origin`, asked of GitHub now. */
+		repository: method(obj({}), PlanRepository),
+		/**
+		 * Creates the issue with `title` and `text`, the draft as the person saw it, in `repository`, the one they saw.
+		 * `changed`: one of the three is no longer so; `taken`: an issue is being created, or there is one, or nobody
+		 * knows (then only `again`, a person's word that they looked, tries once more). Neither of these creates anything.
+		 * Refused when GitHub makes none, which leaves the plan as it was.
+		 */
+		createIssue: method(
+			obj({ title: Title, text: IssueText, repository: str({ min: 1, max: 200 }), again: bool() }),
+			obj({ outcome: union([lit("created"), lit("changed"), lit("taken"), lit("unknown")]) }),
+		),
+	},
+	events: { ...PlanText.events },
+	ticks: {
+		read: {
+			label: messages.message("tickRead"),
+			gives: ["title", "issue", "readDraft", ...PlanText.reads],
+			atLeast: viewer,
+		},
+		write: {
+			label: messages.message("tickWriteDraft"),
+			gives: ["read", "setTitle", "writeText", "edit", ...PlanText.writes],
+			atLeast: participant,
+		},
+		create: {
+			label: messages.message("tickCreate"),
+			for: "people",
+			gives: ["read", "repository", "createIssue"],
+			atLeast: participant,
+		},
+	},
+	input: obj({}),
+});
+
+/** A plan's id. */
+export type PlanId = IdOf<typeof PlanKind>;
+export const PlanId = str<PlanId>();

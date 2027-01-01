@@ -3,6 +3,6 @@
 	"name": "rikurb8.factory",
 	"version": "0.1.0",
 	"title": "Factory",
-	"description": "Shows the runs that Factory recorded on a machine: each step, what went in and what came out, and your notes.",
+	"description": "Plan an idea with an agent and create its GitHub issue, and read the runs that Factory recorded on a machine.",
 	"icon": "history"
 }

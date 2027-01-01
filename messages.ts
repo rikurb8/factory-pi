@@ -12,6 +12,10 @@ export const messages = factoryPlugin.messages({
 		view: "Runs",
 		tickRead: "Read",
 		tickWrite: "Write notes",
+		planTitle: "Plan",
+		planView: "Draft",
+		tickWriteDraft: "Write the draft",
+		tickCreate: "Create the issue",
 
 		// The view.
 		refresh: "Refresh",
@@ -59,7 +63,42 @@ export const messages = factoryPlugin.messages({
 		cutStart: (shown: number) => `Only the first ${formatNumber(shown)} characters are shown.`,
 		cutEnd: (shown: number) => `Only the last ${formatNumber(shown)} characters are shown.`,
 
+		// "Plan something", and the plan's view.
+		planSomething: "Plan something",
+		title: "Title",
+		titleHint: "Title of the issue",
+		draft: "Draft",
+		draftStart:
+			"Say your idea in the chat. The agent asks until it is clear, and writes the draft here. You can too.",
+		lookingUp: "Looking up the repository…",
+		isPublic: (repository: string) => `${repository} is public: everyone can read the issue.`,
+		isPrivate: (repository: string) => `${repository} is not public.`,
+		createIssue: "Create issue",
+		creating: "Creating the issue…",
+		created: (issue: string) => `Created ${issue}`,
+		createdNote: "Changes here no longer reach the issue.",
+		unknown: (repository: string) =>
+			`GitHub didn't confirm the issue, so it may be there or not. Look at the issues of ${repository} before you try again.`,
+		lookAtIssues: "Open the issues",
+		tryAgain: "It isn't there: create it",
+		changed: "Nothing was created: the draft or the repository changed since you saw it. This is how it is now.",
+
 		// Refusals.
+		noPlanHere: "You can't start a session in this project.",
+		onlyInSession: "A plan is made in a session.",
+		onlyPeople: "Only a person can create the issue.",
+		createNeedsUse: "Creating the issue needs Use on the project's machine.",
+		noFolder: "This session is in no project with a folder, so there is no repository.",
+		noGit: "git can't run in the project's folder.",
+		noOrigin: "The project's folder has no git remote named origin.",
+		notGitHub: "The project's origin is not on github.com.",
+		noGh: "The project's machine has no gh, the GitHub CLI.",
+		noLogin: "gh is not logged in to GitHub on the project's machine. Run: gh auth login",
+		noAccess: (repository: string) => `GitHub doesn't show ${repository} to the account gh is logged in with.`,
+		issuesOff: (repository: string) => `${repository} takes no issues.`,
+		githubSaid: (why: string) => `It didn't work with GitHub: ${why}`,
+		draftEmpty: "The issue needs a title and a text.",
+		draftTooLong: (max: number) => `The draft is too long: an issue has at most ${formatNumber(max)} characters.`,
 		badRun: "That is no name of a run.",
 		badStep: "That is no name of a step.",
 		badFile: "That is no file of a run that can be read.",

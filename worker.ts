@@ -1,6 +1,7 @@
 // The runs kind on a session's worker: one tool, `make`, in the kind's code-mode namespace `rikurb8__factory__runs`,
 // so an agent can make a runs thing and show it to the person. Nothing is held for the kind. No tool reads a run,
-// calls a module or replays a step in this version: an agent with Work on the machine reads the files themselves.
+// calls a module or replays a step in this version: an agent with Work on the machine reads the files themselves. The
+// plan kind's worker part is `plan-worker.ts`.
 import { agentTool, defineFacet, obj, opt, str, TypedPath, Workspace, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { chord } from "@earendil-works/pi-roam/v1/worker";
@@ -14,6 +15,7 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { RunsId, RunsKind } from "./contract.ts";
+import { planHarness } from "./plan-worker.ts";
 
 export default defineFacet((_host, self) => {
 	thingTools(self, RunsKind, {
@@ -21,6 +23,7 @@ export default defineFacet((_host, self) => {
 			"Factory runs: a viewer of the runs Factory recorded on a machine (each step, its inputs and results), with notes a person writes.",
 		tools: ({ here }) => [make(here)],
 	});
+	planHarness(self);
 });
 
 /** rikurb8__factory__runs__make: a runs thing in the session, or in `workspace`. */
